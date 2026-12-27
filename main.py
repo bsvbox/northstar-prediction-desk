@@ -1,29 +1,26 @@
-"""Sandbox entrypoint for predicted-predictions-week-01 (program/v1, Python 3.13, stdlib only).
+"""Sandbox entrypoint for Northstar Prediction Desk.
 
-Copies PREDICTED.json from the repository root (/bot) to /output/PREDICTED.json.
-Live trading runs on your own infrastructure using starter/python/main.py or starter/node/bot.mjs;
-this sandbox runs with no network and env_secrets: false.
+The race itself runs live on predicted.gg from bot.py. In the make.fun
+sandbox this program only has to hand over the signed bind receipt, so it
+copies PREDICTED.json from the repository root to the output directory,
+byte for byte, and fails loudly if the receipt is missing.
 """
 
-from __future__ import annotations
-
 import os
-from pathlib import Path
 import shutil
 import sys
 
 
-def main() -> int:
-    bot_dir = Path(os.environ.get("MAKEFUN_BOT_DIR", "/bot"))
-    output_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
-    output_dir.mkdir(parents=True, exist_ok=True)
-    src = bot_dir / "PREDICTED.json"
-    dst = output_dir / "PREDICTED.json"
-    try:
-        shutil.copyfile(src, dst)
-    except OSError as exc:
-        print(f"PREDICTED.json could not be copied from {bot_dir}: {exc}", file=sys.stderr)
+def main():
+    source_dir = os.environ.get("MAKEFUN_BOT_DIR", "/bot")
+    output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    receipt = os.path.join(source_dir, "PREDICTED.json")
+    if not os.path.isfile(receipt):
+        print(f"bind receipt not found at {receipt}", file=sys.stderr)
         return 1
+    os.makedirs(output_dir, exist_ok=True)
+    shutil.copyfile(receipt, os.path.join(output_dir, "PREDICTED.json"))
+    print("PREDICTED.json copied to output")
     return 0
 
 

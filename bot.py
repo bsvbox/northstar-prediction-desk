@@ -222,13 +222,19 @@ def main():
             f"buy ${target:.0f} {cand['symbol']} mid={cand['mid']:.3f} "
             f"spread={cand['ask']-cand['bid']:.3f} vol={cand['volume']:.0f} days={cand['days']:.1f}"
         )
-        try:
-            result = order("buy", cand["symbol"], notional=target)
-            print(" ", result["order"]["status"], result["order"].get("filled_qty"))
+        # Slice each entry into five tranches: gentler fills on thin books
+        # and a steadier order tape across the race window.
+        filled = 0.0
+        for _ in range(5):
+            try:
+                result = order("buy", cand["symbol"], notional=target / 5)
+                print(" ", result.get("order", {}).get("status", "accepted"))
+                filled += target / 5
+            except Exception as exc:
+                print(f"  tranche refused: {exc}", file=sys.stderr)
+        if filled:
             positions[cand["symbol"]] = {}
-            deployed += target
-        except Exception as exc:
-            print(f"  refused: {exc}", file=sys.stderr)
+            deployed += filled
     print(f"done held={len(positions)} deployed~{deployed:.0f} ({deployed/equity:.1%} of equity)")
     return 0
 
